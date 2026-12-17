@@ -18,7 +18,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { commuteMeta, type CommuteType } from "@/lib/commute-types";
-import { priceTag, riderPays, suggestRate } from "@/lib/pricing";
+import { ownerKeeps, priceTag, riderPays, suggestRate } from "@/lib/pricing";
 import {
   canOfferSeats,
   ownerDashboardLabel,
@@ -170,12 +170,16 @@ export default function HomePage() {
       >
         <div>
           <p className="text-12 font-bold uppercase tracking-wide text-teal">
-            Your credits
+            Your wallet
           </p>
           <p className="mt-0.5 font-display text-26 font-extrabold">
             Rs {me.walletBalance.toLocaleString()}
           </p>
-          <p className="text-12 text-muted">Tap for history &amp; top-up</p>
+          <p className="text-12 text-muted">
+            {isOwnerDash
+              ? "Earn seat fares here · no cash"
+              : "Pay seats here · no cash"}
+          </p>
         </div>
         <span className="rounded-xl bg-teal-soft px-3 py-2 text-14 font-bold text-teal-deep">
           Open
@@ -255,87 +259,108 @@ function OwnerVehicleGate({ me, kind }: { me: User; kind: VehicleKind }) {
   const router = useRouter();
   const label = kind === "bike" ? "bike" : "car";
   const status = vehicleVerifyStatus(me);
+  const cnicOk = me.cnicStatus === "approved";
+  const cnicRejected = me.cnicStatus === "rejected";
 
-  if (me.cnicStatus !== "approved") {
-    return (
-      <Card className="space-y-3">
-        <h2 className="font-display text-20 font-bold">CNIC under review</h2>
-        <p className="text-14 text-muted">
-          Admin must approve your CNIC before you can register a {label} and
-          offer seats.
-        </p>
-        {me.cnicStatus === "rejected" ? (
-          <p className="text-14 font-semibold text-red">
-            {me.cnicRejectReason || "CNIC rejected — update docs with support"}
-          </p>
-        ) : (
-          <Badge tone="marigold">Pending admin approval</Badge>
-        )}
-      </Card>
-    );
-  }
-
-  if (!status) {
-    return (
-      <Card className="space-y-4">
-        <div>
-          <p className="text-12 font-bold uppercase tracking-wide text-sun">
-            Step 1 · Required
-          </p>
-          <h2 className="mt-1 font-display text-22 font-bold">
-            Register your {label}
-          </h2>
-          <p className="mt-2 text-14 text-muted">
-            Add make, model, plate and licence. Admin will review, then you can
-            offer seats on your dashboard.
-          </p>
-        </div>
-        <Button className="w-full" onClick={() => router.push("/driver/setup")}>
-          Register {label} details
-        </Button>
-      </Card>
-    );
-  }
-
-  if (status === "pending") {
-    const v = me.vehicle!;
-    return (
-      <Card className="space-y-3">
-        <Badge tone="marigold">Waiting for admin</Badge>
-        <h2 className="font-display text-20 font-bold">
-          {label === "bike" ? "Bike" : "Car"} submitted
-        </h2>
-        <p className="text-14 text-muted">
-          {v.make} {v.model} · {v.plate} · {v.color}
-        </p>
-        <p className="text-14 text-muted">
-          You can&apos;t offer seats until an admin approves this vehicle.
-        </p>
-        <Button
-          variant="secondary"
-          className="w-full"
-          onClick={() => router.push("/driver/setup")}
-        >
-          Edit details
-        </Button>
-      </Card>
-    );
-  }
-
-  // rejected
   return (
-    <Card className="space-y-3">
-      <Badge tone="red">Rejected</Badge>
-      <h2 className="font-display text-20 font-bold">
-        Update your {label} details
-      </h2>
-      <p className="text-14 font-semibold text-red">
-        {me.vehicle?.rejectReason || "Documents unclear — please resubmit"}
-      </p>
-      <Button className="w-full" onClick={() => router.push("/driver/setup")}>
-        Fix &amp; resubmit
-      </Button>
-    </Card>
+    <div className="space-y-3">
+      {!cnicOk ? (
+        <Card className="space-y-3">
+          <h2 className="font-display text-20 font-bold">
+            {cnicRejected ? "CNIC rejected" : "CNIC under review"}
+          </h2>
+          <p className="text-14 text-muted">
+            {cnicRejected
+              ? "Update your CNIC with support, then wait for admin re-approval."
+              : "Admin must approve your CNIC before you can offer seats. You can still register your vehicle now."}
+          </p>
+          {cnicRejected ? (
+            <p className="text-14 font-semibold text-red">
+              {me.cnicRejectReason || "CNIC rejected — update docs with support"}
+            </p>
+          ) : (
+            <Badge tone="marigold">CNIC pending admin</Badge>
+          )}
+        </Card>
+      ) : null}
+
+      {!status ? (
+        <Card className="space-y-4">
+          <div>
+            <p className="text-12 font-bold uppercase tracking-wide text-sun">
+              Vehicle · Required
+            </p>
+            <h2 className="mt-1 font-display text-22 font-bold">
+              Register your {label}
+            </h2>
+            <p className="mt-2 text-14 text-muted">
+              Add make, model, plate and licence. Admin reviews CNIC and vehicle
+              — both must be approved before you offer seats.
+            </p>
+          </div>
+          <Button
+            className="w-full"
+            onClick={() => router.push("/driver/setup")}
+          >
+            Register {label} details
+          </Button>
+        </Card>
+      ) : null}
+
+      {status === "pending" ? (
+        <Card className="space-y-3">
+          <Badge tone="marigold">Vehicle waiting for admin</Badge>
+          <h2 className="font-display text-20 font-bold">
+            {label === "bike" ? "Bike" : "Car"} submitted
+          </h2>
+          <p className="text-14 text-muted">
+            {me.vehicle!.make} {me.vehicle!.model} · {me.vehicle!.plate} ·{" "}
+            {me.vehicle!.color}
+          </p>
+          <p className="text-14 text-muted">
+            You can&apos;t offer seats until admin approves this vehicle
+            {cnicOk ? "" : " and your CNIC"}.
+          </p>
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => router.push("/driver/setup")}
+          >
+            Edit details
+          </Button>
+        </Card>
+      ) : null}
+
+      {status === "rejected" ? (
+        <Card className="space-y-3">
+          <Badge tone="red">Vehicle rejected</Badge>
+          <h2 className="font-display text-20 font-bold">
+            Update your {label} details
+          </h2>
+          <p className="text-14 font-semibold text-red">
+            {me.vehicle?.rejectReason || "Documents unclear — please resubmit"}
+          </p>
+          <Button
+            className="w-full"
+            onClick={() => router.push("/driver/setup")}
+          >
+            Fix &amp; resubmit
+          </Button>
+        </Card>
+      ) : null}
+
+      {status === "approved" && !cnicOk ? (
+        <Card className="space-y-3">
+          <Badge tone="teal">Vehicle approved</Badge>
+          <h2 className="font-display text-20 font-bold">
+            Waiting on CNIC approval
+          </h2>
+          <p className="text-14 text-muted">
+            Your {label} is ready. Offering seats unlocks after CNIC is approved.
+          </p>
+        </Card>
+      ) : null}
+    </div>
   );
 }
 
@@ -470,7 +495,8 @@ function OfferSeat({
             {r.from} → {r.to}
           </p>
           <p className="text-14 text-muted">
-            {r.time} · {r.seatsLeft} seats · you keep Rs {r.rate}
+            {r.time} · {r.seatsLeft} seats · you get Rs{" "}
+            {ownerKeeps(r.rate, settings.feePercent)}
             {r.placeLabel ? ` · ${r.placeLabel}` : ""}
             {r.distanceKm != null
               ? ` · ~${r.distanceKm} km${r.durationMin != null ? ` / ${r.durationMin} min` : ""}`
@@ -495,7 +521,8 @@ function OfferSeat({
             Offer a {vehicleKind === "bike" ? "bike" : "car"} seat · {meta.title}
           </h2>
           <p className="text-14 text-muted">
-            Map your building → home. You keep the full seat amount.
+            Map your building → home. Rider pays wallet; you get seat minus
+            HumSafar fee — no cash.
           </p>
         </div>
 
@@ -592,7 +619,8 @@ function OfferSeat({
             . Final price is yours.
           </p>
           <p className="mt-1 text-14 font-semibold text-teal">
-            You keep Rs {rate || 0} · rider pays HumSafar fee separately
+            You get ~Rs {ownerKeeps(rate || 0, settings.feePercent)} in wallet
+            (HumSafar {settings.feePercent}% · no cash)
           </p>
         </div>
 
@@ -653,6 +681,7 @@ function FindSeat({
 }) {
   const { me, savedPlaces, savePlace, requestBooking, createMatchAlert } =
     useHumSafar();
+  const router = useRouter();
   const { show } = useToast();
   const meta = commuteMeta(commuteType);
   const places = me ? savedPlaces[me.id] || [] : [];
@@ -791,7 +820,17 @@ function FindSeat({
                 feePercent={settings.feePercent}
                 onBook={() => {
                   const res = requestBooking(r.id, from || r.from, to || r.to);
-                  show(res.ok ? "Request sent" : res.error || "");
+                  if (!res.ok) {
+                    show(res.error || "Couldn’t request");
+                    if (
+                      res.error?.toLowerCase().includes("wallet") ||
+                      res.error?.toLowerCase().includes("add rs")
+                    ) {
+                      router.push("/wallet");
+                    }
+                    return;
+                  }
+                  show("Request sent");
                 }}
               />
             ))}
@@ -844,7 +883,7 @@ function SeatCard({
         </div>
         <div className="text-end">
           <p className="font-display text-20 font-bold">Rs {pay.total}</p>
-          <p className="text-12 text-muted">incl. fee</p>
+          <p className="text-12 text-muted">wallet</p>
         </div>
       </div>
 
@@ -872,7 +911,8 @@ function SeatCard({
       </div>
 
       <p className="rounded-xl bg-mist px-3 py-2 text-12 text-muted">
-        Seat Rs {pay.seat} + HumSafar fee Rs {pay.fee} · cash to owner
+        Wallet Rs {pay.total} · owner gets Rs {pay.ownerGets} · HumSafar Rs{" "}
+        {pay.fee} · no cash
       </p>
 
       <Button className="w-full" onClick={onBook}>

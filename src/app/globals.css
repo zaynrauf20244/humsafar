@@ -817,15 +817,170 @@ html[lang="ur"] body,
 
 /* —— Uber-style marketing / start page —— */
 .uber-landing {
-  --uber-ink: #000000;
-  --uber-mute: #5e5e5e;
-  --uber-soft: #f3f3f3;
-  --uber-line: #e2e2e2;
-  background: #ffffff;
+  --uber-ink: var(--ink);
+  --uber-mute: var(--muted);
+  --uber-soft: var(--leaf-soft);
+  --uber-line: var(--line);
+  background:
+    radial-gradient(120% 80% at 10% -10%, #fff8e8 0%, transparent 45%),
+    radial-gradient(90% 70% at 100% 0%, #dceee6 0%, transparent 50%),
+    linear-gradient(180deg, #f4f8f6 0%, #eaf1f4 48%, #e4ece8 100%);
   color: var(--uber-ink);
   min-height: 100dvh;
   margin: -8px 0 calc(-1 * (var(--nav-h) + var(--safe-bottom) + 8px));
   padding-bottom: 0;
+}
+
+/* —— Start gate (splash / intro / login first view) —— */
+.start-splash {
+  position: relative;
+  min-height: 100dvh;
+  margin: -8px 0 calc(-1 * (var(--nav-h) + var(--safe-bottom) + 8px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(165deg, #164c39 0%, #1f6b4f 42%, #2a7a5c 70%, #1a5644 100%);
+  color: #fff;
+}
+
+.start-splash-glow {
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 70%;
+  background: radial-gradient(ellipse at center, rgba(228, 160, 26, 0.28), transparent 65%);
+  pointer-events: none;
+  animation: start-pulse 2.4s ease-in-out infinite;
+}
+
+.start-splash-inner {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 32px 24px;
+}
+
+.start-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.start-kicker-on-light {
+  color: var(--leaf);
+  opacity: 1;
+  margin-bottom: 10px;
+}
+
+.start-brand {
+  margin: 12px 0 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(48px, 12vw, 72px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.start-brand-sm {
+  font-size: clamp(36px, 9vw, 48px);
+  color: var(--leaf);
+}
+
+.start-tagline {
+  margin: 16px auto 0;
+  max-width: 22ch;
+  font-size: 17px;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+
+.start-intro {
+  min-height: 100dvh;
+  margin: -8px 0 calc(-1 * (var(--nav-h) + var(--safe-bottom) + 8px));
+  padding: 28px 20px calc(28px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(100% 60% at 50% -10%, #fff6e0 0%, transparent 55%),
+    linear-gradient(180deg, #f7fbf9 0%, #eaf1f4 100%);
+}
+
+.start-intro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.start-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.start-dot.on {
+  width: 22px;
+  background: var(--leaf);
+}
+
+.start-skip {
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.start-intro-body {
+  padding: 48px 4px;
+  text-align: center;
+}
+
+.start-slide-title {
+  margin: 18px 0 0;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(28px, 6vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.start-slide-body {
+  margin: 14px auto 0;
+  max-width: 32ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.start-intro-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.start-hero .uber-display {
+  letter-spacing: -0.045em;
+}
+
+@keyframes start-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
 }
 
 .uber-wrap {
@@ -845,8 +1000,9 @@ html[lang="ur"] body,
   position: sticky;
   top: 0;
   z-index: 30;
-  background: #fff;
-  border-bottom: 1px solid var(--uber-line);
+  background: rgba(247, 251, 249, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(201, 214, 208, 0.7);
 }
 
 .uber-nav-inner {
@@ -913,6 +1069,31 @@ html[lang="ur"] body,
   background: #222;
 }
 
+.uber-pill-leaf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  background: var(--leaf);
+  color: #fff;
+  transition: transform var(--motion), background var(--motion);
+}
+
+.uber-pill-leaf:hover {
+  background: var(--leaf-deep);
+}
+
+.uber-pill-leaf:active {
+  transform: scale(0.985);
+}
+
 .uber-pill-ghost {
   background: var(--uber-soft);
   color: #000;
@@ -921,13 +1102,13 @@ html[lang="ur"] body,
 .uber-cta {
   width: 100%;
   min-height: 52px;
-  background: #000;
+  background: var(--leaf);
   color: #fff;
   font-size: 16px;
 }
 
 .uber-cta:hover {
-  background: #222;
+  background: var(--leaf-deep);
 }
 
 .uber-cta:disabled {
@@ -1007,8 +1188,8 @@ html[lang="ur"] body,
 
 .uber-form-tab.active {
   background: #fff;
-  color: #000;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  color: var(--leaf-deep);
+  box-shadow: 0 1px 4px rgba(23, 33, 30, 0.08);
 }
 
 .uber-phone-row {
@@ -1042,7 +1223,7 @@ html[lang="ur"] body,
 }
 
 .uber-input:focus {
-  box-shadow: 0 0 0 2px #000;
+  box-shadow: 0 0 0 2px var(--leaf);
 }
 
 .uber-hero-media {

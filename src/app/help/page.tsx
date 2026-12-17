@@ -10,7 +10,7 @@ const faqs = [
   },
   {
     q: "How does payment work?",
-    a: "Passengers pay the driver in cash. The app fee is deducted from the driver's wallet.",
+    a: "Everything is paid from the in-app wallet. You pay the seat fare; the owner receives their share after HumSafar’s cut. No cash.",
   },
   {
     q: "How does Girls only work?",

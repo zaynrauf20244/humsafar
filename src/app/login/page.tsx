@@ -99,7 +99,7 @@ const STEPS = [
   },
   {
     title: "Ride together",
-    body: "Meet at the stop, share the cost, and go. Rate your HumSafar after.",
+    body: "Meet at the stop, pay from wallet, and go. Rate your HumSafar after.",
   },
 ];
 
@@ -258,23 +258,24 @@ export default function LoginPage() {
             >
               {locale === "en" ? "اردو" : "EN"}
             </button>
-            <a href="#start" className="uber-pill-dark">
-              Sign in
+            <a href="#start" className="uber-pill-leaf">
+              Start
             </a>
           </div>
         </div>
       </header>
 
-      <section className="uber-hero uber-wrap" id="start">
+      <section className="uber-hero uber-wrap start-hero" id="start">
         <div className="uber-hero-copy">
+          <p className="start-kicker start-kicker-on-light">HumSafar</p>
           <h1 className="uber-display">
-            Find a seat.
+            Empty seats.
             <br />
-            Hop in, and go.
+            Your same road.
           </h1>
           <p className="uber-lead">
-            Verified with phone + CNIC — people already going your way, not a
-            taxi.
+            Share a verified car or bike seat with someone already going your
+            way. Pay from wallet — not a taxi.
           </p>
 
           <div className="uber-form-card">
@@ -354,8 +355,8 @@ export default function LoginPage() {
                           type="button"
                           className={`rounded-xl border px-2 py-3 text-center transition ${
                             personaId === opt.id
-                              ? "border-black bg-black text-white"
-                              : "border-[var(--uber-line)] bg-[var(--uber-soft)] text-black"
+                              ? "border-[var(--leaf)] bg-[var(--leaf)] text-white"
+                              : "border-[var(--uber-line)] bg-white text-[var(--ink)]"
                           }`}
                           onClick={() => setPersonaId(opt.id)}
                         >

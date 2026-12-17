@@ -42,7 +42,7 @@ export function AppNav() {
                 My rides
               </NavLink>
               <NavLink href="/wallet" active={pathname.startsWith("/wallet")}>
-                Credits
+                Wallet
               </NavLink>
               <NavLink href="/chat" active={pathname.startsWith("/chat")}>
                 Chat

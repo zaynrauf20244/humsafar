@@ -11,7 +11,11 @@ function typeLabel(type: WalletTxType) {
     case "topup":
       return "Top-up";
     case "fee":
-      return "Booking fee";
+      return "Platform fee";
+    case "ride":
+      return "Seat fare";
+    case "earning":
+      return "Seat earning";
     case "bonus":
       return "Bonus";
     case "adjustment":
@@ -77,15 +81,15 @@ export default function WalletPage() {
     <main className="page max-w-lg space-y-4">
       <div>
         <p className="label-caps">Your money</p>
-        <h1 className="font-display text-26 font-bold">Credits</h1>
+        <h1 className="font-display text-26 font-bold">Wallet</h1>
         <p className="mt-1 text-14 text-muted">
-          See your balance and every credit / debit. Seat cash still goes to the
-          owner — HumSafar fee uses credits.
+          Everything is in-app — seat fares and earnings. No cash between you
+          and the other person.
         </p>
       </div>
 
       <Card className="commute-hero !p-5">
-        <p className="relative z-[1] text-14 text-white/75">Available credits</p>
+        <p className="relative z-[1] text-14 text-white/75">Available balance</p>
         <p className="relative z-[1] mt-1 font-display text-32 font-extrabold text-white">
           Rs {me.walletBalance.toLocaleString()}
         </p>
@@ -141,18 +145,18 @@ export default function WalletPage() {
             show(r.ok ? `Added Rs ${amount} via ${method}` : r.error || "");
           }}
         >
-          Add Rs {amount} credits
+          Add Rs {amount} to wallet
         </Button>
       </Card>
 
       <div>
-        <h2 className="font-display text-20 font-bold">Credit history</h2>
+        <h2 className="font-display text-20 font-bold">Wallet history</h2>
         <p className="mt-1 text-14 text-muted">Newest first</p>
       </div>
       <ScreenStates
         empty={mine.length === 0}
         emptyTitle="No history yet"
-        emptyBody="Top-ups, booking fees, bonuses, and admin adjusts show here."
+        emptyBody="Top-ups, seat fares, earnings, bonuses, and admin adjusts show here."
       >
         <div className="space-y-2">
           {mine.map((tx) => (

@@ -15,16 +15,19 @@ export default function SplashPage() {
       else if (me) router.replace("/");
       else if (!introDone) router.replace("/intro");
       else router.replace("/login");
-    }, 700);
+    }, 1400);
     return () => window.clearTimeout(t);
   }, [hydrated, introDone, me, router]);
 
   return (
-    <div className="flex min-h-[80dvh] flex-col items-center justify-center">
-      <div className="animate-rise text-center">
-        <span className="brand-mark mx-auto !size-16 !text-26">H</span>
-        <h1 className="mt-5 font-display text-32 font-extrabold">HumSafar</h1>
-        <p className="mt-2 text-16 text-muted">Find your HumSafar</p>
+    <div className="start-splash">
+      <div className="start-splash-glow" aria-hidden />
+      <div className="start-splash-inner animate-rise">
+        <p className="start-kicker">Pakistan carpool</p>
+        <h1 className="start-brand">HumSafar</h1>
+        <p className="start-tagline">
+          Empty seats on a road you already take.
+        </p>
       </div>
     </div>
   );

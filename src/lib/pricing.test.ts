@@ -8,14 +8,23 @@ import {
 } from "./pricing";
 
 describe("platformFee / riderPays", () => {
-  it("takes 10% booking fee from rider, owner keeps full seat", () => {
+  it("wallet-only: rider pays seat fare; HumSafar 10%; owner gets rest", () => {
     expect(platformFee(300, 10)).toBe(30);
-    expect(riderPays(300, 10)).toEqual({ seat: 300, fee: 30, total: 330 });
-    expect(ownerKeeps(300)).toBe(300);
+    expect(riderPays(300, 10)).toEqual({
+      seat: 300,
+      fee: 30,
+      ownerGets: 270,
+      total: 300,
+    });
+    expect(ownerKeeps(300, 10)).toBe(270);
   });
 
   it("rounds fee to nearest rupee", () => {
     expect(platformFee(255, 10)).toBe(26);
+    expect(ownerKeeps(255, 10)).toBe(229);
+    expect(
+      suggestRate("A", "B", { minRate: 50, maxRate: 5000 }).driverGets(255, 10)
+    ).toBe(229);
   });
 });
 

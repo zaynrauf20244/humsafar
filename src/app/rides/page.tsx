@@ -57,9 +57,13 @@ export default function RidesPage() {
                 shareLocation(b.id);
                 show(t("shareLocation"));
               }}
-              onComplete={(cash) => {
-                completeRide(b.id, cash);
-                show(cash ? t("yes") : t("no"));
+              onComplete={() => {
+                const res = completeRide(b.id);
+                if (!res.ok) {
+                  show(res.error || "Couldn’t complete");
+                  return;
+                }
+                show("Ride paid via wallet");
               }}
               onCancel={() => {
                 cancelBooking(b.id, "Changed plans");
@@ -86,7 +90,7 @@ function RideCard({
 }: {
   bookingId: string;
   onArrive: () => void;
-  onComplete: (cash: boolean) => void;
+  onComplete: () => void;
   onCancel: () => void;
   onRate: (userId: string, stars: number) => void;
 }) {
@@ -99,6 +103,7 @@ function RideCard({
   const other = useUser(otherId);
   if (!b || !me) return null;
   const iAmDriver = me.id === b.driverId;
+  const ownerGets = Math.max(0, b.rate - b.platformFee);
 
   return (
     <Card className="space-y-3 animate-rise">
@@ -126,22 +131,32 @@ function RideCard({
               ? me.vehicle?.plate
               : other?.vehicle?.plate || "—"}
           </p>
+          <p className="mt-2 text-12 text-muted">
+            Wallet · seat Rs {b.rate}
+            {iAmDriver ? ` · you get Rs ${ownerGets}` : ""}
+          </p>
         </div>
       )}
+
+      {b.status === "completed" ? (
+        <div className="rounded-2xl bg-mist p-3">
+          <p className="text-12 font-bold uppercase tracking-wide text-teal">
+            Wallet settled
+          </p>
+          <p className="mt-1 text-14">
+            {iAmDriver
+              ? `Rs ${ownerGets} credited to your wallet (HumSafar Rs ${b.platformFee}).`
+              : `Rs ${b.rate} left your wallet · no cash.`}
+          </p>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         {iAmDriver && b.status === "accepted" ? (
           <Button onClick={onArrive}>{t("arrived")}</Button>
         ) : null}
         {iAmDriver && (b.status === "accepted" || b.status === "ongoing") ? (
-          <>
-            <Button onClick={() => onComplete(true)}>
-              {t("cashAsk")} {t("yes")}
-            </Button>
-            <Button variant="danger" onClick={() => onComplete(false)}>
-              {t("no")}
-            </Button>
-          </>
+          <Button onClick={onComplete}>End ride · pay wallet</Button>
         ) : null}
         {b.status === "requested" && !iAmDriver ? (
           <Button variant="secondary" onClick={onCancel}>
@@ -158,7 +173,7 @@ function RideCard({
           <p className="text-14 font-semibold">{t("rating")}</p>
           <RatingStars value={stars} onChange={setStars} />
           <div className="flex flex-wrap gap-2">
-            {["On time", "Clean car", "Polite"].map((tag) => (
+            {["On time", "Clean ride", "Polite"].map((tag) => (
               <span key={tag} className="chip">
                 {tag}
               </span>

@@ -45,7 +45,7 @@ export function suggestRate(
     km,
     perKm,
     driverGets: (rate: number, feePercent: number) =>
-      Math.round(rate - rate * (feePercent / 100)),
+      ownerKeeps(rate, feePercent),
   };
 }
 
@@ -60,18 +60,20 @@ export function priceTag(
   return "normal";
 }
 
-/** Fee taken by HumSafar — shown to rider as booking fee; owner keeps full seat rate. */
+/** HumSafar cut from seat fare (RideMate-style: % of fare, not stacked on top). */
 export function platformFee(rate: number, feePercent = 10) {
   return Math.round(rate * (feePercent / 100));
 }
 
+/** Passenger pays `total` (= seat) from wallet; owner receives `ownerGets`. */
 export function riderPays(rate: number, feePercent = 10) {
   const fee = platformFee(rate, feePercent);
-  return { seat: rate, fee, total: rate + fee };
+  const ownerGets = Math.max(0, rate - fee);
+  return { seat: rate, fee, ownerGets, total: rate };
 }
 
-export function ownerKeeps(rate: number) {
-  return rate;
+export function ownerKeeps(rate: number, feePercent = 10) {
+  return riderPays(rate, feePercent).ownerGets;
 }
 
 export function pickupCode() {

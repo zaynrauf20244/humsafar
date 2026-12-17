@@ -141,20 +141,30 @@ export default function JoinPage() {
   }
 
   function finishVehicle() {
-    saveVehicle(
+    if (!plate.trim()) {
+      setError("Plate number required");
+      return;
+    }
+    const res = saveVehicle(
       {
         kind: vehicleKind,
         make,
         model,
         year,
         color,
-        plate,
+        plate: plate.trim().toUpperCase(),
         seats: vehicleKind === "bike" ? 1 : seats,
         status: "pending",
       },
       "licence-live.jpg",
       licenceExpiry
     );
+    if (!res.ok) {
+      setError(res.error || "Couldn’t save vehicle");
+      show(res.error || "Couldn’t save vehicle");
+      return;
+    }
+    show("Vehicle submitted — waiting for admin");
     router.replace(
       `/?type=${commuteType}&mode=${homeModeForUser({
         role,

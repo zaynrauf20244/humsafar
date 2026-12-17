@@ -71,7 +71,7 @@ export default function DriverSetupPage() {
       show("Plate number required");
       return;
     }
-    saveVehicle(
+    const res = saveVehicle(
       {
         kind,
         make: make.trim(),
@@ -85,6 +85,10 @@ export default function DriverSetupPage() {
       licence || "licence-upload.jpg",
       expiry
     );
+    if (!res.ok) {
+      show(res.error || "Couldn’t submit vehicle");
+      return;
+    }
     show("Submitted — waiting for admin approval");
     router.push("/?mode=offer");
   }

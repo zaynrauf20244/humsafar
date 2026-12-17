@@ -36,6 +36,8 @@ export type BookingStatus =
 export type WalletTxType =
   | "topup"
   | "fee"
+  | "ride"
+  | "earning"
   | "bonus"
   | "adjustment"
   | "refund";
@@ -71,6 +73,8 @@ export interface Licence {
 export interface User {
   id: string;
   phone: string;
+  /** Optional — used for ride receipts / admin email */
+  email?: string;
   name: string;
   photo?: string;
   gender: Gender;
@@ -146,7 +150,7 @@ export interface Booking {
   rate: number;
   platformFee: number;
   status: BookingStatus;
-  paymentNote: "cash";
+  paymentNote: "wallet" | "cash";
   pickupCode: string;
   cancelReason?: string;
   cashReceived?: boolean | null;

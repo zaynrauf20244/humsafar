@@ -2,21 +2,24 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Stepper } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useHumSafar } from "@/lib/store";
 
 const slides = [
   {
-    title: "Find your HumSafar",
-    body: "Not a taxi. People already going your way — every day.",
+    kicker: "Not a taxi",
+    title: "Empty seats. Same road.",
+    body: "Someone is already driving your way. Share the seat, split the cost, keep it verified.",
   },
   {
-    title: "Offer a seat",
-    body: "Share empty seats on a ride you already take. You set the price.",
+    kicker: "For owners",
+    title: "Offer what you’d leave empty",
+    body: "Post your car or bike route. Riders pay from wallet. You earn on trips you already make.",
   },
   {
-    title: "Eight ways to commute",
-    body: "Office, uni, women-only, society, school, inter-city, airport, events.",
+    kicker: "For passengers",
+    title: "Find a seat, pay in-app",
+    body: "Pick car or bike, match a verified HumSafar, ride with a pickup code — no cash between you.",
   },
 ];
 
@@ -24,6 +27,7 @@ export default function IntroPage() {
   const { setIntroDone, locale, setLocale } = useHumSafar();
   const router = useRouter();
   const [step, setStep] = useState(0);
+  const slide = slides[step];
 
   function finish() {
     setIntroDone();
@@ -31,31 +35,29 @@ export default function IntroPage() {
   }
 
   return (
-    <main className="page flex min-h-[85dvh] flex-col justify-between py-8">
-      <div className="flex items-center justify-between">
-        <Stepper step={step + 1} total={3} />
-        <button
-          type="button"
-          className="min-h-11 text-14 font-semibold text-muted"
-          onClick={finish}
-        >
+    <main className="start-intro">
+      <div className="start-intro-top">
+        <div className="flex gap-1.5" aria-hidden>
+          {slides.map((_, i) => (
+            <span
+              key={i}
+              className={`start-dot ${i === step ? "on" : ""}`}
+            />
+          ))}
+        </div>
+        <button type="button" className="start-skip" onClick={finish}>
           Skip
         </button>
       </div>
 
-      <div className="animate-rise py-10 text-center">
-        <div className="mx-auto mb-8 flex size-16 items-center justify-center rounded-2xl bg-teal font-display text-26 font-extrabold text-white">
-          H
-        </div>
-        <h1 className="font-display text-32 font-bold text-ink">
-          {slides[step].title}
-        </h1>
-        <p className="mx-auto mt-3 max-w-sm text-16 text-muted">
-          {slides[step].body}
-        </p>
+      <div key={step} className="start-intro-body animate-rise">
+        <p className="start-kicker">{slide.kicker}</p>
+        <h1 className="start-brand start-brand-sm">HumSafar</h1>
+        <h2 className="start-slide-title">{slide.title}</h2>
+        <p className="start-slide-body">{slide.body}</p>
       </div>
 
-      <div className="space-y-3">
+      <div className="start-intro-actions">
         {step === 0 ? (
           <div className="flex gap-2">
             <Button
@@ -81,7 +83,7 @@ export default function IntroPage() {
             else finish();
           }}
         >
-          {step < 2 ? "Next" : "Continue to login"}
+          {step < 2 ? "Next" : "Continue to HumSafar"}
         </Button>
       </div>
     </main>

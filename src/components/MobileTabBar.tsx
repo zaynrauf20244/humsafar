@@ -32,7 +32,7 @@ export function MobileTabBar() {
     { href: "/", label: "Home", icon: Home },
     { href: "/circles", label: "Circles", icon: LayoutGrid },
     { href: "/rides", label: "Rides", icon: Route },
-    { href: "/wallet", label: "Credits", icon: Wallet },
+    { href: "/wallet", label: "Wallet", icon: Wallet },
     { href: "/profile", label: "You", icon: UserRound },
   ];
 

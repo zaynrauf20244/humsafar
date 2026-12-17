@@ -28,6 +28,7 @@ export const SEED_USERS: User[] = [
   {
     id: "drv-ali",
     phone: "03001234567",
+    email: "ali.khan@demo.humsafar.pk",
     name: "Ali Khan",
     gender: "male",
     age: 29,
@@ -37,7 +38,7 @@ export const SEED_USERS: User[] = [
     activeRole: "driver",
     rating: 4.9,
     ratingCount: 42,
-    walletBalance: 500,
+    walletBalance: 752,
     preferredVehicleKind: "car",
     vehicle: {
       kind: "car",
@@ -58,6 +59,7 @@ export const SEED_USERS: User[] = [
   {
     id: "drv-sara",
     phone: "03007654321",
+    email: "sara.ahmed@demo.humsafar.pk",
     name: "Sara Ahmed",
     gender: "female",
     age: 27,
@@ -67,7 +69,7 @@ export const SEED_USERS: User[] = [
     activeRole: "driver",
     rating: 5,
     ratingCount: 28,
-    walletBalance: 800,
+    walletBalance: 1088,
     preferredVehicleKind: "car",
     vehicle: {
       kind: "car",
@@ -88,6 +90,7 @@ export const SEED_USERS: User[] = [
   {
     id: "drv-bilal",
     phone: "03001112233",
+    email: "bilal.hussain@demo.humsafar.pk",
     name: "Bilal Hussain",
     gender: "male",
     age: 25,
@@ -118,6 +121,7 @@ export const SEED_USERS: User[] = [
   {
     id: "psg-hamza",
     phone: "03009876543",
+    email: "hamza@demo.humsafar.pk",
     name: "Hamza",
     gender: "male",
     age: 24,
@@ -127,7 +131,7 @@ export const SEED_USERS: User[] = [
     activeRole: "passenger",
     rating: 4.7,
     ratingCount: 11,
-    walletBalance: 0,
+    walletBalance: 1900,
     emergencyContacts: [{ name: "Baba", phone: "03015556666", tested: true }],
     blockedUserIds: [],
     introSeen: true,
@@ -136,6 +140,7 @@ export const SEED_USERS: User[] = [
   {
     id: "psg-ayesha",
     phone: "03005551234",
+    email: "ayesha@demo.humsafar.pk",
     name: "Ayesha",
     gender: "female",
     age: 26,
@@ -145,7 +150,7 @@ export const SEED_USERS: User[] = [
     activeRole: "passenger",
     rating: 5,
     ratingCount: 2,
-    walletBalance: 0,
+    walletBalance: 500,
     emergencyContacts: [],
     blockedUserIds: [],
     introSeen: true,
@@ -370,7 +375,7 @@ export const SEED_ROUTES: RoutePost[] = [
     time: "08:00",
     flexMinutes: 10,
     seatsTotal: 1,
-    seatsLeft: 1,
+    seatsLeft: 0,
     days: ["mon", "tue", "wed", "thu", "fri"],
     startDate: "2026-10-01",
     recurring: true,
@@ -386,14 +391,139 @@ export const SEED_ROUTES: RoutePost[] = [
   },
 ];
 
+function demoBookings(): AppState["bookings"] {
+  const t = new Date().toISOString();
+  return [
+    {
+      id: "bk-demo-1",
+      routeId: "rt-office-1",
+      driverId: "drv-ali",
+      passengerId: "psg-hamza",
+      pickup: "Bahria Town",
+      drop: "Arfa Tower",
+      rate: 280,
+      platformFee: 28,
+      status: "completed",
+      paymentNote: "wallet",
+      pickupCode: "4821",
+      createdAt: t,
+      chatId: "chat-demo-1",
+    },
+    {
+      id: "bk-demo-2",
+      routeId: "rt-women-1",
+      driverId: "drv-sara",
+      passengerId: "psg-hamza",
+      pickup: "DHA Phase 5",
+      drop: "Gulberg",
+      rate: 320,
+      platformFee: 32,
+      status: "completed",
+      paymentNote: "wallet",
+      pickupCode: "9130",
+      createdAt: t,
+      chatId: "chat-demo-2",
+    },
+    {
+      id: "bk-demo-3",
+      routeId: "rt-bike-office-1",
+      driverId: "drv-bilal",
+      passengerId: "psg-ayesha",
+      pickup: "Johar Town",
+      drop: "Model Town",
+      rate: 150,
+      platformFee: 15,
+      status: "accepted",
+      paymentNote: "wallet",
+      pickupCode: "2204",
+      createdAt: t,
+      chatId: "chat-demo-3",
+    },
+    {
+      id: "bk-demo-4",
+      routeId: "rt-office-2",
+      driverId: "drv-ali",
+      passengerId: "psg-hamza",
+      pickup: "DHA Phase 5",
+      drop: "Arfa Tower",
+      rate: 260,
+      platformFee: 26,
+      status: "requested",
+      paymentNote: "wallet",
+      pickupCode: "7712",
+      createdAt: t,
+      chatId: "chat-demo-4",
+    },
+  ];
+}
+
+function demoChats(): AppState["chats"] {
+  const at = "08:12";
+  return [
+    {
+      id: "chat-demo-1",
+      bookingId: "bk-demo-1",
+      messages: [
+        {
+          id: "m-demo-1",
+          senderId: "system",
+          text: "Ride done. Wallet: passenger −Rs 280 · owner +Rs 252 · HumSafar Rs 28.",
+          at,
+          system: true,
+        },
+      ],
+    },
+    {
+      id: "chat-demo-2",
+      bookingId: "bk-demo-2",
+      messages: [
+        {
+          id: "m-demo-2",
+          senderId: "system",
+          text: "Ride done. Wallet: passenger −Rs 320 · owner +Rs 288 · HumSafar Rs 32.",
+          at,
+          system: true,
+        },
+      ],
+    },
+    {
+      id: "chat-demo-3",
+      bookingId: "bk-demo-3",
+      messages: [
+        {
+          id: "m-demo-3",
+          senderId: "system",
+          text: "Seat confirmed. Wallet will pay Rs 150 (owner gets Rs 135, HumSafar Rs 15). No cash.",
+          at,
+          system: true,
+        },
+      ],
+    },
+    {
+      id: "chat-demo-4",
+      bookingId: "bk-demo-4",
+      messages: [
+        {
+          id: "m-demo-4",
+          senderId: "system",
+          text: "Chat started. Phone numbers stay hidden. Pay via wallet — no cash.",
+          at,
+          system: true,
+        },
+      ],
+    },
+  ];
+}
+
 export function defaultState(): AppState {
   return {
     locale: "en",
     sessionUserId: null,
     users: SEED_USERS,
     routes: SEED_ROUTES,
-    bookings: [],
-    chats: [],
+    bookings: demoBookings(),
+    chats: demoChats(),
+
     complaints: [],
     walletTx: [
       {
@@ -412,8 +542,57 @@ export function defaultState(): AppState {
         note: "Signup bonus",
         createdAt: now(),
       },
+      {
+        id: "tx-seed-3",
+        userId: "psg-hamza",
+        type: "ride",
+        amount: -280,
+        note: "Seat fare (HumSafar Rs 28) — bk-demo-1",
+        createdAt: now(),
+      },
+      {
+        id: "tx-seed-4",
+        userId: "drv-ali",
+        type: "earning",
+        amount: 252,
+        note: "Seat earning — bk-demo-1",
+        createdAt: now(),
+      },
+      {
+        id: "tx-seed-5",
+        userId: "psg-hamza",
+        type: "ride",
+        amount: -320,
+        note: "Seat fare (HumSafar Rs 32) — bk-demo-2",
+        createdAt: now(),
+      },
+      {
+        id: "tx-seed-6",
+        userId: "drv-sara",
+        type: "earning",
+        amount: 288,
+        note: "Seat earning — bk-demo-2",
+        createdAt: now(),
+      },
+      {
+        id: "tx-seed-7",
+        userId: "psg-ayesha",
+        type: "topup",
+        amount: 500,
+        note: "Demo wallet top-up",
+        createdAt: now(),
+      },
     ],
-    sosAlerts: [],
+    sosAlerts: [
+      {
+        id: "sos-demo-1",
+        userId: "psg-hamza",
+        bookingId: "bk-demo-4",
+        at: new Date().toISOString(),
+        location: "31.4697° N, 74.2728° E (demo)",
+        status: "live",
+      },
+    ],
     matchAlerts: [],
     rateBounds: { minRate: 50, maxRate: 5000 },
     settings: {

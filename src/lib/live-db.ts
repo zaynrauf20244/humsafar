@@ -146,6 +146,7 @@ function userFromRow(r: Record<string, unknown>): User {
   return {
     id: String(r.id),
     phone: String(r.phone),
+    email: (r.email as string) || undefined,
     name: String(r.name),
     photo: (r.photo as string) || undefined,
     gender: r.gender as User["gender"],
@@ -308,7 +309,8 @@ function bookingFromRow(r: Record<string, unknown>): Booking {
     rate: Number(r.rate),
     platformFee: Number(r.platform_fee),
     status: r.status as Booking["status"],
-    paymentNote: "cash",
+    paymentNote:
+      r.payment_note === "cash" ? "cash" : "wallet",
     pickupCode: String(r.pickup_code),
     cancelReason: (r.cancel_reason as string) || undefined,
     cashReceived:
@@ -552,12 +554,27 @@ export async function liveUpsertRoute(route: RoutePost) {
   }
 }
 
-export async function liveUpsertBooking(b: Booking) {
-  if (!isLiveConfigured()) return;
+export async function liveUpsertBooking(b: Booking): Promise<boolean> {
+  if (!isLiveConfigured()) return false;
   const { error } = await sb().from("bookings").upsert(bookingToRow(b));
-  if (error) logLiveError("upsert booking", error);
+  if (error) {
+    logLiveError("upsert booking", error);
+    return false;
+  }
+  return true;
 }
 
+function isFkMissingBooking(error: unknown) {
+  const e = error as { message?: string; code?: string; details?: string } | null;
+  const blob = `${e?.message || ""} ${e?.details || ""}`.toLowerCase();
+  return (
+    e?.code === "23503" ||
+    blob.includes("chat_messages_booking_id_fkey") ||
+    blob.includes('key is not present in table "bookings"')
+  );
+}
+
+/** Insert chat only after booking exists in Live DB (FK-safe). */
 export async function liveInsertChatMessage(
   bookingId: string,
   chatId: string,
@@ -573,7 +590,27 @@ export async function liveInsertChatMessage(
     at: m.at,
     system: m.system ?? false,
   });
-  if (error) logLiveError("insert chat", error);
+  if (error) {
+    if (isFkMissingBooking(error)) {
+      console.warn(
+        "[live-db] insert chat skipped — booking missing in Live DB",
+        bookingId
+      );
+      return;
+    }
+    logLiveError("insert chat", error);
+  }
+}
+
+/** Upsert booking, then chat — avoids FK race on new requests. */
+export async function liveBookingWithChat(
+  booking: Booking,
+  m: ChatMessage
+) {
+  if (!isLiveConfigured()) return;
+  const ok = await liveUpsertBooking(booking);
+  if (!ok) return;
+  await liveInsertChatMessage(booking.id, booking.chatId, m);
 }
 
 export async function liveUpsertWalletTx(tx: WalletTx) {

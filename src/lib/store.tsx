@@ -47,6 +47,7 @@ import {
 } from "./safety";
 import {
   isLiveConfigured,
+  liveBookingWithChat,
   liveFetchSnapshot,
   liveInsertChatMessage,
   liveSeedAll,
@@ -138,7 +139,8 @@ type Store = AppState & {
     vehicle: Vehicle,
     licenceFileName: string,
     licenceExpiry: string
-  ) => void;
+  ) => { ok: boolean; error?: string };
+  closeSos: (sosId: string) => void;
   postRoute: (input: {
     from: string;
     to: string;
@@ -177,7 +179,7 @@ type Store = AppState & {
   cancelBooking: (bookingId: string, reason: string) => void;
   respondBooking: (bookingId: string, accept: boolean) => { ok: boolean; error?: string };
   markArrived: (bookingId: string) => void;
-  completeRide: (bookingId: string, cashReceived: boolean) => void;
+  completeRide: (bookingId: string) => { ok: boolean; error?: string };
   topUpWallet: (
     amount: number,
     method: string
@@ -221,6 +223,7 @@ type Store = AppState & {
   shareLocation: (bookingId: string) => void;
   setAdminStepOk: (ok: boolean) => void;
   updateMe: (patch: Partial<User>) => void;
+  updateUser: (userId: string, patch: Partial<User>) => void;
   blockUser: (userId: string) => void;
 };
 
@@ -581,17 +584,28 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
   );
 
   const saveVehicle = useCallback(
-    (vehicle: Vehicle, licenceFileName: string, licenceExpiry: string) => {
-      if (!me) return;
-      if (new Date(licenceExpiry) < new Date()) return;
+    (
+      vehicle: Vehicle,
+      licenceFileName: string,
+      licenceExpiry: string
+    ): { ok: boolean; error?: string } => {
+      if (!me) return { ok: false, error: "Login required" };
+      if (!vehicle.plate.trim()) {
+        return { ok: false, error: "Plate number required" };
+      }
+      const expiryDate = new Date(licenceExpiry);
+      if (Number.isNaN(expiryDate.getTime()) || expiryDate < new Date()) {
+        return { ok: false, error: "Licence expiry must be a future date" };
+      }
       if (
         state.users.some(
           (u) =>
             u.id !== me.id &&
             u.vehicle?.plate.toLowerCase() === vehicle.plate.toLowerCase()
         )
-      )
-        return;
+      ) {
+        return { ok: false, error: "This plate is already registered" };
+      }
       const kind = vehicle.kind === "bike" ? "bike" : "car";
       const nextUser: User = {
         ...me,
@@ -599,6 +613,7 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
         vehicle: {
           ...vehicle,
           kind,
+          plate: vehicle.plate.trim().toUpperCase(),
           seats:
             kind === "bike" ? 1 : Math.min(4, Math.max(1, vehicle.seats)),
           status: "pending",
@@ -614,6 +629,7 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
         pendingVehicleKind: null,
       }));
       void liveUpsertUser(nextUser);
+      return { ok: true };
     },
     [me, state.users]
   );
@@ -671,7 +687,10 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
           banned: me.banned,
         })
       ) {
-        return { ok: false, error: "Women-only needs an approved woman car owner" };
+        return {
+          ok: false,
+          error: "Women-only needs an approved woman owner",
+        };
       }
       if (!Number.isFinite(input.rate) || input.rate < 1) {
         return { ok: false, error: "Enter a seat price (Rs)" };
@@ -825,6 +844,12 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
       );
       if (clash) return { ok: false, error: "You already have an active ride" };
       const fee = platformFee(route.rate, state.settings.feePercent);
+      if (me.walletBalance < route.rate) {
+        return {
+          ok: false,
+          error: `Add Rs ${route.rate - me.walletBalance} to wallet first`,
+        };
+      }
       const chatId = uid("chat");
       const booking: Booking = {
         id: uid("bk"),
@@ -836,7 +861,7 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
         rate: route.rate,
         platformFee: fee,
         status: "requested",
-        paymentNote: "cash",
+        paymentNote: "wallet",
         pickupCode: pickupCode(),
         createdAt: new Date().toISOString(),
         chatId,
@@ -844,7 +869,7 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
       const sysMsg = {
         id: uid("m"),
         senderId: "system",
-        text: "Chat started. Phone numbers stay hidden.",
+        text: "Chat started. Phone numbers stay hidden. Pay via wallet — no cash.",
         at: new Date().toLocaleTimeString(),
         system: true as const,
       };
@@ -860,8 +885,11 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
           ...s.chats,
         ],
       }));
-      void liveUpsertBooking(booking);
-      void liveInsertChatMessage(booking.id, chatId, sysMsg);
+      // Route must exist in Live before booking FK; booking before chat FK.
+      void (async () => {
+        await liveUpsertRoute(route);
+        await liveBookingWithChat(booking, sysMsg);
+      })();
       return { ok: true, id: booking.id };
     },
     [me, state.routes, state.bookings, state.settings.feePercent]
@@ -900,16 +928,21 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
             ...booking,
             status: "accepted" as const,
           };
+          const ownerGets = Math.max(
+            0,
+            booking.rate - booking.platformFee
+          );
           const sysMsg = {
             id: uid("m"),
             senderId: "system",
-            text: "Seat confirmed. Pay the car owner in cash — they keep the full seat price.",
+            text: `Seat confirmed. Wallet will pay Rs ${booking.rate} (owner gets Rs ${ownerGets}, HumSafar Rs ${booking.platformFee}). No cash.`,
             at: new Date().toLocaleTimeString(),
             system: true as const,
           };
-          void liveUpsertRoute(updatedRoute);
-          void liveUpsertBooking(updatedBooking);
-          void liveInsertChatMessage(booking.id, booking.chatId, sysMsg);
+          void (async () => {
+            await liveUpsertRoute(updatedRoute);
+            await liveBookingWithChat(updatedBooking, sysMsg);
+          })();
           return {
             ...s,
             routes: s.routes.map((r) =>
@@ -952,87 +985,99 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const completeRide = useCallback(
-    (bookingId: string, cashReceived: boolean) => {
-      setState((s) => {
-        const booking = s.bookings.find((b) => b.id === bookingId);
-        if (
-          !booking ||
-          (booking.status !== "accepted" && booking.status !== "ongoing")
-        )
-          return s;
-        const fee = booking.platformFee;
-        // Passenger booking-fee model: owner keeps full seat rate; fee is HumSafar's cut from rider.
-        const doneBooking = {
-          ...booking,
-          status: "completed" as const,
-          cashReceived,
+  const completeRide = useCallback((bookingId: string) => {
+    let result: { ok: boolean; error?: string } = { ok: true };
+    setState((s) => {
+      const booking = s.bookings.find((b) => b.id === bookingId);
+      if (
+        !booking ||
+        (booking.status !== "accepted" && booking.status !== "ongoing")
+      ) {
+        result = { ok: false, error: "Ride not active" };
+        return s;
+      }
+      const passenger = s.users.find((u) => u.id === booking.passengerId);
+      if (!passenger) {
+        result = { ok: false, error: "Passenger missing" };
+        return s;
+      }
+      const fee = booking.platformFee;
+      const ownerGets = Math.max(0, booking.rate - fee);
+      if (passenger.walletBalance < booking.rate) {
+        result = {
+          ok: false,
+          error: `Passenger needs Rs ${booking.rate} in wallet`,
         };
-        const feeTx = {
-          id: uid("tx"),
-          userId: booking.passengerId,
-          type: "fee" as const,
-          amount: -fee,
-          note: `HumSafar booking fee — ${booking.id}`,
-          createdAt: new Date().toISOString(),
-        };
-        const sysMsg = {
-          id: uid("m"),
-          senderId: "system",
-          text: cashReceived
-            ? `Ride done. Owner gets Rs ${booking.rate} cash. HumSafar fee Rs ${fee} (rider).`
-            : "Cash not received — complaint opened.",
-          at: new Date().toLocaleTimeString(),
-          system: true as const,
-        };
-        const complaint = cashReceived
-          ? null
-          : {
-              id: uid("cmp"),
-              fromUserId: booking.driverId,
-              againstUserId: booking.passengerId,
-              bookingId,
-              text: "Cash not received",
-              status: "open" as const,
-              createdAt: new Date().toISOString(),
-            };
-        const nextUsers = s.users.map((u) =>
-          u.id === booking.passengerId
-            ? { ...u, walletBalance: Math.max(0, u.walletBalance - fee) }
-            : u
-        );
-        const passenger = nextUsers.find((u) => u.id === booking.passengerId);
-        void liveUpsertBooking(doneBooking);
-        void liveUpsertWalletTx(feeTx);
-        void liveInsertChatMessage(booking.id, booking.chatId, sysMsg);
-        if (passenger) void liveUpsertUser(passenger);
-        if (complaint) void liveUpsertComplaint(complaint);
-        return {
-          ...s,
-          users: nextUsers,
-          bookings: s.bookings.map((b) =>
-            b.id === bookingId ? doneBooking : b
-          ),
-          walletTx: [feeTx, ...s.walletTx],
-          chats: s.chats.map((c) =>
-            c.id === booking.chatId
-              ? {
-                  ...c,
-                  closedAt: new Date(
-                    Date.now() + 24 * 60 * 60 * 1000
-                  ).toISOString(),
-                  messages: [...c.messages, sysMsg],
-                }
-              : c
-          ),
-          complaints: complaint
-            ? [complaint, ...s.complaints]
-            : s.complaints,
-        };
+        return s;
+      }
+      const now = new Date().toISOString();
+      const doneBooking: Booking = {
+        ...booking,
+        status: "completed",
+        paymentNote: "wallet",
+        cashReceived: undefined,
+      };
+      const payTx = {
+        id: uid("tx"),
+        userId: booking.passengerId,
+        type: "ride" as const,
+        amount: -booking.rate,
+        note: `Seat fare (HumSafar Rs ${fee}) — ${booking.id}`,
+        createdAt: now,
+      };
+      const earnTx = {
+        id: uid("tx"),
+        userId: booking.driverId,
+        type: "earning" as const,
+        amount: ownerGets,
+        note: `Seat earning — ${booking.id}`,
+        createdAt: now,
+      };
+      const sysMsg = {
+        id: uid("m"),
+        senderId: "system",
+        text: `Ride done. Wallet: passenger −Rs ${booking.rate} · owner +Rs ${ownerGets} · HumSafar Rs ${fee}.`,
+        at: new Date().toLocaleTimeString(),
+        system: true as const,
+      };
+      const nextUsers = s.users.map((u) => {
+        if (u.id === booking.passengerId) {
+          return { ...u, walletBalance: u.walletBalance - booking.rate };
+        }
+        if (u.id === booking.driverId) {
+          return { ...u, walletBalance: u.walletBalance + ownerGets };
+        }
+        return u;
       });
-    },
-    []
-  );
+      const pUser = nextUsers.find((u) => u.id === booking.passengerId);
+      const dUser = nextUsers.find((u) => u.id === booking.driverId);
+      void liveUpsertWalletTx(payTx);
+      void liveUpsertWalletTx(earnTx);
+      void liveBookingWithChat(doneBooking, sysMsg);
+      if (pUser) void liveUpsertUser(pUser);
+      if (dUser) void liveUpsertUser(dUser);
+      return {
+        ...s,
+        users: nextUsers,
+        bookings: s.bookings.map((b) =>
+          b.id === bookingId ? doneBooking : b
+        ),
+        walletTx: [payTx, earnTx, ...s.walletTx],
+        chats: s.chats.map((c) =>
+          c.id === booking.chatId
+            ? {
+                ...c,
+                closedAt: new Date(
+                  Date.now() + 24 * 60 * 60 * 1000
+                ).toISOString(),
+                messages: [...c.messages, sysMsg],
+              }
+            : c
+        ),
+      };
+    });
+    return result;
+  }, []);
 
   const topUpWallet = useCallback(
     (amount: number, method: string) => {
@@ -1393,6 +1438,17 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
     [me]
   );
 
+  const closeSos = useCallback((sosId: string) => {
+    setState((s) => {
+      const next = s.sosAlerts.map((a) =>
+        a.id === sosId ? { ...a, status: "closed" as const } : a
+      );
+      const updated = next.find((a) => a.id === sosId);
+      if (updated) void liveUpsertSos(updated);
+      return { ...s, sosAlerts: next };
+    });
+  }, []);
+
   const shareLocation = useCallback(
     (bookingId: string) => {
       const booking = state.bookings.find((b) => b.id === bookingId);
@@ -1410,8 +1466,10 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
             : b
         );
         const updated = nextBookings.find((b) => b.id === bookingId);
-        if (updated) void liveUpsertBooking(updated);
-        void liveInsertChatMessage(booking.id, booking.chatId, msg);
+        void (async () => {
+          if (updated) await liveUpsertBooking(updated);
+          await liveInsertChatMessage(booking.id, booking.chatId, msg);
+        })();
         return {
           ...s,
           bookings: nextBookings,
@@ -1442,6 +1500,19 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
     },
     [me]
   );
+
+  const updateUser = useCallback((userId: string, patch: Partial<User>) => {
+    setState((s) => {
+      const cur = s.users.find((u) => u.id === userId);
+      if (!cur) return s;
+      const next = { ...cur, ...patch };
+      void liveUpsertUser(next);
+      return {
+        ...s,
+        users: s.users.map((u) => (u.id === userId ? next : u)),
+      };
+    });
+  }, []);
 
   const blockUser = useCallback(
     (userId: string) => {
@@ -1499,9 +1570,11 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
       savePlace,
       logout,
       triggerSos,
+      closeSos,
       shareLocation,
       setAdminStepOk,
       updateMe,
+      updateUser,
       blockUser,
     }),
     [
@@ -1543,9 +1616,11 @@ export function HumSafarProvider({ children }: { children: ReactNode }) {
       savePlace,
       logout,
       triggerSos,
+      closeSos,
       shareLocation,
       setAdminStepOk,
       updateMe,
+      updateUser,
       blockUser,
     ]
   );
